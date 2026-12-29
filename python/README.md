@@ -36,3 +36,19 @@ uv run python extract_features.py --model resnet18 --input-dir ..\test_images --
 
 `--output-dir` specifies the shared output root; the script adds `python` and
 the selected model name below it.
+
+## Export model structure and weights
+
+Export the torchvision architecture and pretrained state dict for manual
+porting:
+
+```powershell
+uv run python export_model.py
+```
+
+By default this writes the readable PyTorch module structure and state-dict
+tensor names/shapes to `../original_model_info/resnet50/architecture.txt`, and
+the named tensors to
+`../original_model_info/resnet50/weights.safetensors`. The same script supports
+the other models listed by `--model`, creating a directory for each model under
+`original_model_info`. To use another output root, pass `--output-dir`.
