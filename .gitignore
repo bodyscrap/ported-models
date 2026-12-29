@@ -8,3 +8,15 @@ output/
 python/.venv/
 __pycache__/
 *.py[cod]
+
+# Rustのビルド成果物
+/target/
+
+# モデルの重み・チェックポイント
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.gguf
