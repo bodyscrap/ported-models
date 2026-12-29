@@ -13,6 +13,7 @@ __pycache__/
 /target/
 
 # モデルの重み・チェックポイント
+original_model_info/
 *.safetensors
 *.pt
 *.pth
