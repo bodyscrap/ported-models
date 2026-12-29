@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/port-common",
+    "crates/resnet50",
+    "bins/parity-check",
+    "bins/infer-cli",
+]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Burn v0.22.1 系（実際の feature 名は利用するバックエンドに合わせて調整）
+burn = { version = "=0.22.1", default-features = false }
+burn-store = { version = "=0.22.1", default-features = false }
+
+# 共通ユーティリティ
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+# ワークスペース内クレート
+port-common = { path = "crates/port-common" }
+model-foo = { path = "crates/resnet50" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

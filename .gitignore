@@ -1,0 +1,10 @@
+# テスト用画像置き場
+test_images/
+
+# 特徴抽出結果
+output/
+
+# Python環境とキャッシュ
+python/.venv/
+__pycache__/
+*.py[cod]

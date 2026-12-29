@@ -1,0 +1,14 @@
+[project]
+name = "ported-models-baseline"
+version = "0.1.0"
+description = "PyTorch feature extraction baselines for ported models"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "torch>=2.2",
+    "torchvision>=0.17",
+]
+
+[tool.uv]
+package = false
