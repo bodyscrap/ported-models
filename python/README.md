@@ -37,6 +37,20 @@ uv run python extract_features.py --model resnet18 --input-dir ..\test_images --
 `--output-dir` specifies the shared output root; the script adds `python` and
 the selected model name below it.
 
+## Compare Python and Burn features
+
+After extracting features with both implementations, compare only matching
+model folders and feature file paths with:
+
+```powershell
+uv run python compare_features.py
+```
+
+The comparison reports MAE, RMSE, maximum absolute error, and cosine similarity
+for each matching feature file, followed by a summary for each model with valid
+pairs. Models or files without a counterpart are skipped. Pass `--output-dir`
+to use a different shared output root.
+
 ## Export model structure and weights
 
 Export the torchvision architecture and pretrained state dict for manual

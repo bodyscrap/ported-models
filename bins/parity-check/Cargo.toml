@@ -5,3 +5,10 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+burn.workspace = true
+image.workspace = true
+ndarray.workspace = true
+ndarray-npy.workspace = true
+resnet50.workspace = true
+walkdir.workspace = true

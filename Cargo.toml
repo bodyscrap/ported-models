@@ -15,6 +15,8 @@ license = "MIT OR Apache-2.0"
 # Burn v0.22.1 系（実際の feature 名は利用するバックエンドに合わせて調整）
 burn = { version = "=0.22.1", default-features = false, features = ["ndarray", "std"] }
 burn-store = { version = "=0.22.1", default-features = false, features = ["safetensors", "std"] }
+image = "0.25"
+walkdir = "2"
 
 # 共通ユーティリティ
 anyhow = "1"
@@ -26,6 +28,7 @@ thiserror = "2"
 # ワークスペース内クレート
 port-common = { path = "crates/port-common" }
 model-foo = { path = "crates/resnet50" }
+resnet50 = { path = "crates/resnet50" }
 
 [profile.release]
 lto = "thin"

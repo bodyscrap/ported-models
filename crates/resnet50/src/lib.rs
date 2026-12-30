@@ -135,6 +135,11 @@ impl ResNet50 {
 
     /// 形状が`[batch, 3, height, width]`の入力テンソルからlogitsを返します。
     pub fn forward(&self, input: Tensor<4>) -> Tensor<2> {
+        self.fc.forward(self.forward_features(input))
+    }
+
+    /// avgpool後、分類層の直前にある2048次元の特徴量を返します。
+    pub fn forward_features(&self, input: Tensor<4>) -> Tensor<2> {
         let output = self.conv1.forward(input);
         let output = self.bn1.forward(output);
         let output = self.relu.forward(output);
@@ -145,7 +150,7 @@ impl ResNet50 {
         let output = self.layer3.iter().fold(output, |x, block| block.forward(x));
         let output = self.layer4.iter().fold(output, |x, block| block.forward(x));
 
-        self.fc.forward(self.avgpool.forward(output).flatten(1, 3))
+        self.avgpool.forward(output).flatten(1, 3)
     }
 
     /// Torchvision互換のSafeTensors重みを読み込み、BatchNormを推論モードにします。
