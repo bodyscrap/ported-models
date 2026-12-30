@@ -1,6 +1,9 @@
 # テスト用画像置き場
 test_images/
 
+# 正規化済み画像テンソル
+normalized_image/
+
 # 特徴抽出結果
 output/
 

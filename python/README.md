@@ -1,68 +1,85 @@
-# PyTorch feature extraction baseline
+# PyTorch特徴量抽出の基準実装
 
-This directory contains a `uv` project for generating reference feature vectors
-from the images in `../test_images`. The default model is the pretrained
-torchvision `resnet50`; its 2048-dimensional output from the global average
-pooling layer, immediately before the classifier, is saved for each image.
+このディレクトリは、`../test_images`の画像から共通の正規化済みテンソルと
+比較用の特徴量を生成する`uv`プロジェクトです。既定では学習済みの
+torchvision `resnet50`を使用し、分類器の直前にあるグローバル平均プーリング層の
+出力（2048次元）を画像ごとに保存します。
 
-## Set up
+## 環境構築
 
-From this directory, create and sync the environment with:
+このディレクトリで次のコマンドを実行し、環境を作成・同期します。
 
 ```powershell
 uv sync
 ```
 
-## Extract features
+## 画像の正規化
 
-From this directory, run:
+まず、このディレクトリから共通入力テンソルを生成します。
+
+```powershell
+uv run python normalize_images.py
+```
+
+スクリプトは画像をRGBに変換して224x224にリサイズし、ImageNetの平均・標準偏差で
+正規化した後、float32のCHW形式NumPy配列を`../normalized_image/224x224`に保存します。
+元画像からの相対パスは維持されます。たとえば`sample.jpg`は
+`../normalized_image/224x224/sample.jpg.npy`になります。生成先はGit管理対象外です。
+`--size WIDTH HEIGHT`を指定すると、`../normalized_image/384x384`のような別解像度の
+フォルダーを作成できます。
+
+```powershell
+uv run python normalize_images.py --size 384 384
+```
+
+## 特徴量の抽出
+
+このディレクトリで次のコマンドを実行します。
 
 ```powershell
 uv run python extract_features.py
 ```
 
-The script resizes each image to 224x224 pixels, converts it to RGB, and applies
-the selected weights' ImageNet normalization. It recursively processes common
-image formats under `../test_images` and writes one NumPy `.npy` array per image
-to `../output/python/resnet50`. For example, `sample.jpg` is written as
-`../output/python/resnet50/sample.jpg.npy`. The pretrained weights are
-downloaded by torchvision on the first run.
+スクリプトは`../normalized_image/224x224`のテンソルを読み込み、特徴量をテンソルごとに
+`.npy`形式で`../output/python/resnet50/224x224`へ保存します。相対パスは維持されます。
+torchvisionの学習済み重みは初回実行時にダウンロードされます。別の解像度を使う場合は
+`--input-dir`でそのフォルダーを指定してください。入力フォルダー名が出力先の解像度名に
+使われます。Burn版も`../output/burn/resnet50`以下に同じ構成で保存します。リポジトリの
+ルートから`cargo run -p parity-check`を実行してください。別解像度の場合は
+`--input-dir normalized_image/384x384`を指定します。
 
-Choose another supported ResNet with `--model`, or override paths and device:
+`--model`で対応する別のResNetを選択できます。パスや実行デバイスも変更できます。
 
 ```powershell
-uv run python extract_features.py --model resnet18 --input-dir ..\test_images --output-dir ..\output --device cpu
+uv run python extract_features.py --model resnet18 --input-dir ..\normalized_image\384x384 --output-dir ..\output --device cpu
 ```
 
-`--output-dir` specifies the shared output root; the script adds `python` and
-the selected model name below it.
+`--output-dir`は共通の出力ルートを指定します。その下に`python`、モデル名、入力
+フォルダーの解像度名を順に追加して保存します。
 
-## Compare Python and Burn features
+## Python版とBurn版の特徴量比較
 
-After extracting features with both implementations, compare only matching
-model folders and feature file paths with:
+両方の実装で特徴量を抽出した後、モデル名・解像度・特徴量ファイルの相対パスが一致する
+ものだけを次のコマンドで比較します。
 
 ```powershell
 uv run python compare_features.py
 ```
 
-The comparison reports MAE, RMSE, maximum absolute error, and cosine similarity
-for each matching feature file, followed by a summary for each model with valid
-pairs. Models or files without a counterpart are skipped. Pass `--output-dir`
-to use a different shared output root.
+一致した特徴量ファイルごとにMAE、RMSE、最大絶対誤差、コサイン類似度を表示し、続けて
+モデル・解像度ごとの集計を表示します。対応する出力が片側にないモデル、解像度、ファイルは
+スキップされます。共通出力ルートを変更する場合は`--output-dir`を指定してください。
 
-## Export model structure and weights
+## モデル構造と重みのエクスポート
 
-Export the torchvision architecture and pretrained state dict for manual
-porting:
+手動移植用にtorchvisionのモデル構造と学習済みstate dictをエクスポートします。
 
 ```powershell
 uv run python export_model.py
 ```
 
-By default this writes the readable PyTorch module structure and state-dict
-tensor names/shapes to `../original_model_info/resnet50/architecture.txt`, and
-the named tensors to
-`../original_model_info/resnet50/weights.safetensors`. The same script supports
-the other models listed by `--model`, creating a directory for each model under
-`original_model_info`. To use another output root, pass `--output-dir`.
+既定では、読みやすいPyTorchモデル構造とstate dict内のテンソル名・形状を
+`../original_model_info/resnet50/architecture.txt`に、名前付きテンソルを
+`../original_model_info/resnet50/weights.safetensors`に保存します。同じスクリプトで
+`--model`に指定できる他のモデルもエクスポートでき、`original_model_info`以下に
+モデルごとのフォルダーを作成します。出力先を変更するには`--output-dir`を指定します。

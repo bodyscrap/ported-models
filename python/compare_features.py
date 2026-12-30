@@ -28,6 +28,12 @@ def feature_files(model_dir: Path) -> dict[Path, Path]:
     }
 
 
+def subdirectories(path: Path) -> set[str]:
+    if not path.is_dir():
+        return set()
+    return {entry.name for entry in path.iterdir() if entry.is_dir()}
+
+
 def compare_arrays(python_features: np.ndarray, burn_features: np.ndarray) -> tuple[float, ...]:
     if python_features.shape != burn_features.shape:
         raise ValueError(
@@ -90,43 +96,57 @@ def main() -> None:
             print(f"SKIP {model_name}: model directory is missing from one output")
             continue
 
-        python_files = feature_files(python_model_dir)
-        burn_files = feature_files(burn_model_dir)
-        matching_paths = sorted(python_files.keys() & burn_files.keys())
-        if not matching_paths:
-            print(f"SKIP {model_name}: no matching feature files")
+        python_resolutions = subdirectories(python_model_dir)
+        burn_resolutions = subdirectories(burn_model_dir)
+        resolution_names = sorted(python_resolutions | burn_resolutions)
+        if not resolution_names:
+            print(f"SKIP {model_name}: no resolution directories")
             continue
 
-        results: list[tuple[float, ...]] = []
-        for relative_path in matching_paths:
-            try:
-                python_features = np.load(python_files[relative_path], allow_pickle=False)
-                burn_features = np.load(burn_files[relative_path], allow_pickle=False)
-                metrics = compare_arrays(python_features, burn_features)
-            except (OSError, ValueError) as error:
-                print(f"SKIP {model_name}/{relative_path}: {error}")
+        for resolution in resolution_names:
+            python_resolution_dir = python_model_dir / resolution
+            burn_resolution_dir = burn_model_dir / resolution
+            if not python_resolution_dir.is_dir() or not burn_resolution_dir.is_dir():
+                print(f"SKIP {model_name}/{resolution}: resolution is missing from one output")
                 continue
 
-            results.append(metrics)
-            mae, rmse, max_error, cosine = metrics
+            python_files = feature_files(python_resolution_dir)
+            burn_files = feature_files(burn_resolution_dir)
+            matching_paths = sorted(python_files.keys() & burn_files.keys())
+            if not matching_paths:
+                print(f"SKIP {model_name}/{resolution}: no matching feature files")
+                continue
+
+            results: list[tuple[float, ...]] = []
+            for relative_path in matching_paths:
+                try:
+                    python_features = np.load(python_files[relative_path], allow_pickle=False)
+                    burn_features = np.load(burn_files[relative_path], allow_pickle=False)
+                    metrics = compare_arrays(python_features, burn_features)
+                except (OSError, ValueError) as error:
+                    print(f"SKIP {model_name}/{resolution}/{relative_path}: {error}")
+                    continue
+
+                results.append(metrics)
+                mae, rmse, max_error, cosine = metrics
+                print(
+                    f"{model_name}/{resolution}/{relative_path}: "
+                    f"MAE={mae:.8g} RMSE={rmse:.8g} "
+                    f"MaxAbs={max_error:.8g} CosSim={cosine:.8g}"
+                )
+
+            if not results:
+                print(f"SKIP {model_name}/{resolution}: no valid matching feature files")
+                continue
+
+            values = np.asarray(results)
             print(
-                f"{model_name}/{relative_path}: "
-                f"MAE={mae:.8g} RMSE={rmse:.8g} "
-                f"MaxAbs={max_error:.8g} CosSim={cosine:.8g}"
+                f"{model_name}/{resolution} summary ({len(results)} matched files): "
+                f"mean MAE={values[:, 0].mean():.8g}, "
+                f"mean RMSE={values[:, 1].mean():.8g}, "
+                f"max absolute error={values[:, 2].max():.8g}, "
+                f"mean cosine similarity={values[:, 3].mean():.8g}"
             )
-
-        if not results:
-            print(f"SKIP {model_name}: no valid matching feature files")
-            continue
-
-        values = np.asarray(results)
-        print(
-            f"{model_name} summary ({len(results)} matched files): "
-            f"mean MAE={values[:, 0].mean():.8g}, "
-            f"mean RMSE={values[:, 1].mean():.8g}, "
-            f"max absolute error={values[:, 2].max():.8g}, "
-            f"mean cosine similarity={values[:, 3].mean():.8g}"
-        )
 
 
 if __name__ == "__main__":
