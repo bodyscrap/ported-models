@@ -16,29 +16,6 @@ const EXPANSION: usize = 4;
 const NUM_CLASSES: usize = 1000;
 
 #[derive(Module, Debug)]
-/// 残差接続の入力を出力と同じ形状に変換する射影層です。
-struct Downsample {
-    conv: Conv2d,
-    batch_norm: BatchNorm,
-}
-
-impl Downsample {
-    fn new(device: &Device, in_channels: usize, channels: usize, stride: usize) -> Self {
-        Self {
-            conv: Conv2dConfig::new([in_channels, channels], [1, 1])
-                .with_stride([stride, stride])
-                .with_bias(false)
-                .init(device),
-            batch_norm: batch_norm(channels, device),
-        }
-    }
-
-    fn forward(&self, input: Tensor<4>) -> Tensor<4> {
-        self.batch_norm.forward(self.conv.forward(input))
-    }
-}
-
-#[derive(Module, Debug)]
 /// 1x1、3x3、1x1畳み込みと残差接続で特徴量を変換する基本ブロックです。
 struct Bottleneck {
     conv1: Conv2d,
@@ -47,14 +24,21 @@ struct Bottleneck {
     bn2: BatchNorm,
     conv3: Conv2d,
     bn3: BatchNorm,
-    downsample: Option<Downsample>,
+    downsample: Option<(Conv2d, BatchNorm)>,
     relu: Relu,
 }
 
 impl Bottleneck {
     fn new(device: &Device, in_channels: usize, channels: usize, stride: usize) -> Self {
-        let downsample = (stride != 1 || in_channels != channels * EXPANSION)
-            .then(|| Downsample::new(device, in_channels, channels * EXPANSION, stride));
+        let downsample = (stride != 1 || in_channels != channels * EXPANSION).then(|| {
+            (
+                Conv2dConfig::new([in_channels, channels * EXPANSION], [1, 1])
+                    .with_stride([stride, stride])
+                    .with_bias(false)
+                    .init(device),
+                batch_norm(channels * EXPANSION, device),
+            )
+        });
 
         Self {
             conv1: Conv2dConfig::new([in_channels, channels], [1, 1])
@@ -78,7 +62,7 @@ impl Bottleneck {
 
     fn forward(&self, input: Tensor<4>) -> Tensor<4> {
         let identity = match &self.downsample {
-            Some(downsample) => downsample.forward(input.clone()),
+            Some((conv, batch_norm)) => batch_norm.forward(conv.forward(input.clone())),
             None => input.clone(),
         };
 
@@ -157,8 +141,6 @@ impl ResNet50 {
     pub fn from_safetensors(path: impl AsRef<Path>, device: &Device) -> anyhow::Result<Self> {
         let mut model = Self::new(device);
         let mut store = SafetensorsStore::from_file(path.as_ref().to_path_buf())
-            .with_key_remapping(r"(\.downsample)\.0\.", "$1.conv.")
-            .with_key_remapping(r"(\.downsample)\.1\.", "$1.batch_norm.")
             .with_from_adapter(PyTorchToBurnAdapter)
             .skip_enum_variants(true);
         let result = store
