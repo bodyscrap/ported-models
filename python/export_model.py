@@ -5,6 +5,7 @@ from pathlib import Path
 
 from safetensors.torch import save_file
 from torchvision import models
+from torchview import draw_graph
 
 
 MODEL_NAMES = (
@@ -46,6 +47,7 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     weights_path = output_dir / "weights.safetensors"
     architecture_path = output_dir / "architecture.txt"
+    graph_path = output_dir / "model_graph.svg"
 
     state_dict = {
         name: tensor.detach().cpu().contiguous()
@@ -55,6 +57,21 @@ def main() -> None:
         state_dict,
         str(weights_path),
         metadata={"model": args.model, "weights": weights.name},
+    )
+
+    graph = draw_graph(
+        model,
+        input_size=(1, 3, 224, 224),
+        graph_name=args.model,
+        depth=10,
+        expand_nested=True,
+        hide_inner_tensors=False,
+        hide_module_functions=False,
+    )
+    graph.visual_graph.render(
+        filename=str(graph_path.with_suffix("")),
+        format="svg",
+        cleanup=True,
     )
 
     with architecture_path.open("w", encoding="utf-8") as architecture_file:
@@ -70,6 +87,7 @@ def main() -> None:
 
     print(f"Architecture: {architecture_path}")
     print(f"Weights: {weights_path}")
+    print(f"Graph: {graph_path}")
 
 
 if __name__ == "__main__":

@@ -72,7 +72,9 @@ uv run python compare_features.py
 
 ## モデル構造と重みのエクスポート
 
-手動移植用にtorchvisionのモデル構造と学習済みstate dictをエクスポートします。
+手動移植用にtorchvisionのモデル構造、学習済みstate dict、接続グラフをエクスポートします。
+グラフには残差接続などの演算とテンソルshapeも表示されます。生成には`uv`で管理される
+`torchview`・`graphviz`に加えて、Graphviz本体（`dot`コマンド）が必要です。
 
 ```powershell
 uv run python export_model.py
@@ -80,6 +82,8 @@ uv run python export_model.py
 
 既定では、読みやすいPyTorchモデル構造とstate dict内のテンソル名・形状を
 `../original_model_info/resnet50/architecture.txt`に、名前付きテンソルを
-`../original_model_info/resnet50/weights.safetensors`に保存します。同じスクリプトで
+`../original_model_info/resnet50/weights.safetensors`に、計算グラフを
+`../original_model_info/resnet50/model_graph.svg`に保存します。Graphviz本体が未導入の場合、
+Windowsでは`choco install graphviz`でインストールできます。同じスクリプトで
 `--model`に指定できる他のモデルもエクスポートでき、`original_model_info`以下に
 モデルごとのフォルダーを作成します。出力先を変更するには`--output-dir`を指定します。
